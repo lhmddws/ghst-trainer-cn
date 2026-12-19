@@ -34,6 +34,7 @@ mod gdiplus;
 pub mod input;
 pub mod kit;
 pub mod knobs;
+pub mod locale;
 pub mod model;
 pub mod model_parts;
 pub mod paint;

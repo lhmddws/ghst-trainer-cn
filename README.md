@@ -1,4 +1,19 @@
-# GHST Trainer
+# GHST Trainer 中文版
+
+> 本仓库是 [ghstace/ghst-trainer](https://github.com/ghstace/ghst-trainer) 的简体中文 fork，版本 `v0.6.0-cn`。
+>
+> 菜单标签、说明、状态、按键提示及载具名称已汉化。游戏内部模型名、搜索键、生成 ID 和原生函数保持原样。
+> 未匹配到可靠译名的特殊载具会保留专名英文。
+
+## 安装
+
+1. 从 [Releases](https://github.com/lhmddws/ghst-trainer-cn/releases/latest) 下载 `ghst-trainer.dll`，或解压 ZIP 包。
+2. 将 DLL 放入 LARP `mods` 目录（与 `series-x.cmd` 同目录），或 VIctory/Darner 对应的 `mods` 目录。
+3. 启动游戏并按 **F4** 打开菜单。
+
+使用前备份存档。在线模式和高风险金钱功能请勿使用。
+
+---
 
 A trainer menu as a drop-in mod DLL for [VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA),
 on an F4 menu with Pixel's Afterimage look (an ink-glass panel, ecto and sodium accents, no purple). You don't patch
@@ -6,12 +21,12 @@ VIctory: VIctory loads every DLL in its mods folder before the game starts.
 
 Single player only. It doesn't contain or download any game files, and it doesn't go online.
 
-Repository: <https://github.com/yrndeen/ghst-trainer> (formerly `yrndeen/leonida-trainer`; the old URL redirects).
+Repository: <https://github.com/lhmddws/ghst-trainer-cn>. Upstream: <https://github.com/ghstace/ghst-trainer>.
 
 ## Install
 
-1. Get `ghst-trainer.dll` from the latest [release](https://github.com/yrndeen/ghst-trainer/releases/latest) (or the
-   `ghst-trainer` artifact of the latest [build](https://github.com/yrndeen/ghst-trainer/actions/workflows/build.yml)).
+1. Get `ghst-trainer.dll` from the latest [release](https://github.com/lhmddws/ghst-trainer-cn/releases/latest) (or the
+   `ghst-trainer` artifact of the latest [build](https://github.com/lhmddws/ghst-trainer-cn/actions/workflows/build.yml)).
 2. Copy it to `%LOCALAPPDATA%\victory\mods` (paste that into Explorer's address bar; create the `mods` folder if
    it isn't there). If you set `VICTORY_HOME`, use `%VICTORY_HOME%\mods` instead.
    **If you had `leonida-trainer.dll` there, delete it**: two trainers would both hook the game.
@@ -200,7 +215,7 @@ below is unchanged. `ghost:` lines in the log say what it did.
 **Preview box (v0.5.1).** While a vehicle or weapon row is highlighted, a box under the menu shows its picture and
 name. Nothing is spawned in the game. No pictures are in the repository or in the trainer zip. From v0.5.2 the
 picture pack, `ghst-previews.zip`, is an optional separate download on the
-[release page](https://github.com/ghstace/ghst-trainer/releases). Extract it into the mods folder, beside
+[release page](https://github.com/lhmddws/ghst-trainer-cn/releases). Extract it into the mods folder, beside
 `ghst-trainer.dll`, so you get `mods\ghst-previews\vehicles\...` and `mods\ghst-previews\weapons\...` (not
 `mods\ghst-previews\ghst-previews\...`). The files are `ghst-previews\vehicles\<model>.jpg` (the model name, for
 example `banshee.jpg`) and `ghst-previews\weapons\<name>.jpg` (the weapon's name in lower case with `-` for spaces

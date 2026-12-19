@@ -74,9 +74,10 @@ mod imp {
     use windows_sys::Win32::System::Threading::GetCurrentProcessId;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         CreateWindowExW, DefWindowProcW, DispatchMessageW, EnumWindows, GWL_EXSTYLE, GetClientRect,
-        GetForegroundWindow, GetWindowLongW, GetWindowThreadProcessId, IsIconic, IsWindow,
-        IsWindowVisible, MSG, PM_REMOVE, PeekMessageW, RegisterClassW, SW_HIDE, SW_SHOWNOACTIVATE,
-        ShowWindow, TranslateMessage, ULW_ALPHA, UpdateLayeredWindow, WNDCLASSW, WS_EX_LAYERED,
+        GetForegroundWindow, GetWindowLongW, GetWindowThreadProcessId, IsIconic,
+        IsWindowVisible, MSG, PM_REMOVE, PeekMessageW, RegisterClassW, SW_HIDE, ShowWindow,
+        SetWindowPos, TranslateMessage, ULW_ALPHA, UpdateLayeredWindow, WNDCLASSW, HWND_TOPMOST,
+        SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, WS_EX_LAYERED, SW_SHOWNOACTIVATE,
         WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
     };
 
@@ -273,6 +274,21 @@ mod imp {
         }
     }
 
+    fn raise(hwnd: HWND) {
+        // SAFETY: hwnd is one of our own layered windows; this changes only z-order and never activates it.
+        unsafe {
+            SetWindowPos(
+                hwnd,
+                HWND_TOPMOST,
+                0,
+                0,
+                0,
+                0,
+                SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW,
+            );
+        }
+    }
+
     fn run() {
         let Some(hwnd) = create() else {
             log("overlay: its window could not be made; the menu cannot be seen");
@@ -281,6 +297,7 @@ mod imp {
         let mut game: Option<HWND> = None;
         let mut looked: Option<Instant> = None;
         let mut shown: Option<(u64, (i32, i32))> = None;
+        let mut last_raise: Option<Instant> = None;
         // v0.5.4: the speedometer's own window, at the bottom right while the menu is closed.
         let speedo = create();
         let mut speedo_shown: Option<(String, u32, (i32, i32))> = None;
@@ -288,11 +305,12 @@ mod imp {
         loop {
             pump();
             // SAFETY: a query of a handle, which may be stale.
-            if game.is_none_or(|g| unsafe { IsWindow(g) } == 0)
-                && looked.is_none_or(|t| t.elapsed() >= Duration::from_millis(500))
-            {
+            if looked.is_none_or(|t| t.elapsed() >= Duration::from_millis(500)) {
                 looked = Some(Instant::now());
-                game = game_window();
+                let next = game_window();
+                if next.is_some() {
+                    game = next;
+                }
                 if game.is_some() && !said {
                     said = true;
                     log("overlay: the title's window found; F4 opens the menu");
@@ -353,6 +371,21 @@ mod imp {
                     unsafe { ShowWindow(sw, SW_HIDE) };
                 }
                 _ => {}
+            }
+            // LMB may recreate or promote its borderless fullscreen window after startup. Refresh
+            // z-order periodically while visible, instead of touching it on every frame.
+            if shown.is_some() || speedo_shown.is_some() {
+                if last_raise.is_none_or(|t| t.elapsed() >= Duration::from_millis(150)) {
+                    if shown.is_some() {
+                        raise(hwnd);
+                    }
+                    if let Some(sw) = speedo && speedo_shown.is_some() {
+                        raise(sw);
+                    }
+                    last_raise = Some(Instant::now());
+                }
+            } else {
+                last_raise = None;
             }
             std::thread::sleep(Duration::from_millis(if shown.is_some() { 8 } else { 33 }));
         }

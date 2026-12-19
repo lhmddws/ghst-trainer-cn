@@ -127,14 +127,43 @@ fn made(name: &str, weight: i32, px: u32) -> Option<Atlas> {
                 alpha,
             });
         }
+        if glyphs.iter().all(|g| g.alpha.is_empty()) {
+            SelectObject(dc, old);
+            DeleteObject(font);
+            DeleteDC(dc);
+            return None;
+        }
+        let mut unicode = std::collections::HashMap::new();
+        for c in crate::locale::GLYPHS.chars() {
+            if c.is_ascii() || unicode.contains_key(&c) { continue; }
+            let mut gm: GLYPHMETRICS = std::mem::zeroed();
+            let size = GetGlyphOutlineW(dc, c as u32, GGO_GRAY8_BITMAP, &mut gm, 0, std::ptr::null_mut(), &identity);
+            if size == GDI_ERROR { continue; }
+            let (w, h) = (gm.gmBlackBoxX, gm.gmBlackBoxY);
+            let mut alpha = Vec::new();
+            if size > 0 && w > 0 && h > 0 {
+                let mut raw = vec![0u8; size as usize];
+                GetGlyphOutlineW(dc, c as u32, GGO_GRAY8_BITMAP, &mut gm, size, raw.as_mut_ptr().cast(), &identity);
+                let pitch = (w as usize).next_multiple_of(4);
+                alpha = (0..h as usize)
+                    .flat_map(|y| raw[y * pitch..y * pitch + w as usize].iter().map(|&v| (u32::from(v.min(64)) * 255 / 64) as u8))
+                    .collect();
+            }
+            unicode.insert(c, Glyph {
+                width: if alpha.is_empty() { 0 } else { w },
+                height: if alpha.is_empty() { 0 } else { h },
+                left: gm.gmptGlyphOrigin.x,
+                top: gm.gmptGlyphOrigin.y,
+                advance: i32::from(gm.gmCellIncX),
+                alpha,
+            });
+        }
         SelectObject(dc, old);
         DeleteObject(font);
         DeleteDC(dc);
-        if glyphs.iter().all(|g| g.alpha.is_empty()) {
-            return None;
-        }
         Some(Atlas {
             glyphs,
+            unicode,
             ascent: metrics.tmAscent,
             descent: metrics.tmDescent,
         })

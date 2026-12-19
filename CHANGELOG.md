@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.6.0-cn — Simplified Chinese fork
+
+- Added Simplified Chinese menu labels, help text, status messages, keyboard hints, vehicle names and vehicle categories.
+- Added Chinese glyph rasterization through the Windows GDI font atlas; untranslated model IDs and native identifiers remain unchanged.
+- Added Wikily GTA 6 vehicle glossary mappings for 268 catalog vehicles, with conservative fallbacks for special models.
+- Restored distinct tab icons for translated tab names.
+- Kept the overlay above LARP borderless fullscreen with throttled, non-activating topmost refreshes.
+- Built and tested against the upstream v0.5.9 codebase.
+
 ## v0.5.9
 
 Fix for the instant crash when Traffic is switched off (solo, Vodka). Nothing here was tried in the game before

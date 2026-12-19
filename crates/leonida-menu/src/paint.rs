@@ -593,7 +593,11 @@ pub fn paint_with(view: &View, fonts: &Fonts, anim: &Anim) -> Layers {
                 draw_row(
                     c,
                     fonts,
-                    r,
+                    &crate::model::Row {
+                        label: crate::locale::translate(&r.label),
+                        right: translated_right(&r.right),
+                        ..r.clone()
+                    },
                     selected,
                     i == view.highlight,
                     anim,
@@ -687,7 +691,7 @@ fn draw_preview(
             fade(T.ecto, a),
         );
     }
-    let label = "PREVIEW";
+    let label = "预览";
     let label_top = by + f(14.0);
     let lx = (bx + f(18.0)).round() as i32;
     c.text(&fonts.bold, lx, (label_top as i32) + cap_top(&fonts.bold), label, T.mist, true, None, 0);
@@ -695,13 +699,13 @@ fn draw_preview(
     let star_x = bx + f(18.0) + lw + f(12.0);
     one_star(c, STAR_NEW, star_x, by + head / 2.0, f(5.5));
     one_star(c, STAR_TEST, star_x + f(5.5) * 2.4, by + head / 2.0, f(5.5));
-    let kind = pv.kind.label();
-    let kw = fonts.bold.measure(kind);
+    let kind = crate::locale::translate(pv.kind.label());
+    let kw = fonts.bold.measure(&kind);
     c.text(
         &fonts.bold,
         (bx + bw - f(18.0)) as i32 - kw,
         (label_top as i32) + cap_top(&fonts.bold),
-        kind,
+        &kind,
         T.mist,
         true,
         None,
@@ -729,7 +733,7 @@ fn draw_preview(
         None => {
             c.rrect_fill(wx, wy, ww, wh, f(8.0), fade(T.ink_deep, 0.6));
             c.rrect_outline(wx, wy, ww, wh, f(8.0), one, fade(T.edge, 0.9));
-            let title = "No picture";
+            let title = "没有图片";
             let path = trunc(&fonts.help, &crate::picture::shown_path(pv.kind, &pv.key), (ww - f(24.0)) as i32);
             let th = cap_top(&fonts.bold);
             let ph = cap_top(&fonts.help);
@@ -768,7 +772,8 @@ fn draw_preview(
         fade(T.edge, 0.8),
     );
     c.rrect_fill(bx + f(16.0), cy0 + (cap_h - f(20.0)) / 2.0, f(3.5), f(20.0), f(1.75), T.ecto);
-    let caption = trunc(&fonts.body, &pv.caption, (bw - f(30.0) - f(18.0)) as i32);
+    let translated_caption = crate::locale::translate(&pv.caption);
+    let caption = trunc(&fonts.body, &translated_caption, (bw - f(30.0) - f(18.0)) as i32);
     c.text(
         &fonts.body,
         (bx + f(30.0)).round() as i32,
@@ -888,7 +893,7 @@ fn draw_chrome(
     }
 
     // Status chip.
-    let status = if view.ready { "Ready" } else { "Starting" };
+    let status = if view.ready { "就绪" } else { "启动中" };
     let col = if view.ready {
         T.ecto
     } else {
@@ -972,8 +977,9 @@ fn draw_chrome(
     let by = (y_sect + f(24.0)).round() as i32;
     let mut tx = (ox + f(18.0)).round() as i32;
     if let Some(crumb) = &view.crumb {
-        c.text(&fonts.bold, tx, by, crumb, T.mist, true, None, 0);
-        tx += fonts.bold.measure(crumb) + f(10.0).round() as i32;
+        let crumb = crate::locale::translate(crumb);
+        c.text(&fonts.bold, tx, by, &crumb, T.mist, true, None, 0);
+        tx += fonts.bold.measure(&crumb) + f(10.0).round() as i32;
         chevron(
             c,
             tx as f32,
@@ -985,13 +991,15 @@ fn draw_chrome(
         );
         tx += f(12.0).round() as i32;
     }
-    c.text(&fonts.bold, tx, by, &view.caption, T.bone, true, None, 0);
-    let cw = fonts.bold.measure(&view.counter);
+    let caption = crate::locale::translate(&view.caption);
+    c.text(&fonts.bold, tx, by, &caption, T.bone, true, None, 0);
+    let counter = view.counter.replace(" models", " 个模型").replace(" weapons", " 件武器").replace(" of ", " / ");
+    let cw = fonts.bold.measure(&counter);
     c.text(
         &fonts.bold,
         (ox + pw - f(18.0)) as i32 - cw,
         by,
-        &view.counter,
+        &counter,
         T.mist,
         true,
         None,
@@ -1002,18 +1010,27 @@ fn draw_chrome(
     draw_hints(c, fonts, view, anim, ox, y_hint, f(HINT), pw, s, stroke);
 }
 
+fn translated_right(right: &Right) -> Right {
+    match right {
+        Right::Value(v) => Right::Value(crate::locale::translate(v)),
+        Right::Slider { frac, ticks, text } => Right::Slider { frac: *frac, ticks: *ticks, text: crate::locale::translate(text) },
+        Right::Segment { opts, index } => Right::Segment { opts, index: *index },
+        other => other.clone(),
+    }
+}
+
 fn tab_icon(name: &str) -> &'static str {
     match name {
-        "Player" => "player",
-        "Character" => "character",
-        "Weapons" => "weapons",
-        "Vehicles" => "vehicles",
-        "Motorbikes" => "motorbikes",
-        "Boats" => "boats",
-        "Aircraft" => "aircraft",
-        "Teleport" => "teleport",
-        "World" => "world",
-        "Settings" => "settings",
+        "Player" | "玩家" => "player",
+        "Character" | "角色" => "character",
+        "Weapons" | "武器" => "weapons",
+        "Vehicles" | "载具" => "vehicles",
+        "Motorbikes" | "摩托车" => "motorbikes",
+        "Boats" | "船只" => "boats",
+        "Aircraft" | "飞机" => "aircraft",
+        "Teleport" | "传送" => "teleport",
+        "World" | "世界" => "world",
+        "Settings" | "设置" => "settings",
         _ => "player",
     }
 }
@@ -1251,7 +1268,7 @@ fn draw_search(
     let tx = (fx + f(40.0)).round() as i32;
     let ty = (fy + f(23.0)).round() as i32;
     if sv.query.is_empty() {
-        let hint = format!("Type to search {} {}", sv.total, sv.noun);
+        let hint = format!("输入以搜索 {} 个{}", sv.total, if sv.noun == "weapons" { "武器" } else { "模型" });
         c.text(
             &fonts.body,
             tx + f(4.0).round() as i32,
@@ -1319,7 +1336,7 @@ fn draw_empty(
     let noun = noun.trim_end_matches('s');
     let title = {
         let inner = trunc(&fonts.body, q, f(200.0) as i32);
-        format!("No {noun} matches \"{inner}\"")
+        format!("没有匹配的{}：\"{inner}\"", if noun == "weapons" { "武器" } else { "模型" })
     };
     let tw = fonts.body.measure(&title);
     c.text(
@@ -1332,7 +1349,7 @@ fn draw_empty(
         None,
         0,
     );
-    let sub = "Check the spelling, or clear the search.";
+    let sub = "检查拼写，或清除搜索内容。";
     let sw = fonts.help.measure(sub);
     c.text(
         &fonts.help,
@@ -1344,7 +1361,7 @@ fn draw_empty(
         None,
         0,
     );
-    let chip = "Clear search";
+    let chip = "清除搜索";
     let cw = fonts.bold.measure(chip) as f32 + f(28.0);
     c.rrect_outline(
         cx - cw / 2.0,
@@ -1763,14 +1780,15 @@ fn draw_right(
             let ax = x0 + seg_w * i as f32 + f(3.0);
             c.rrect_fill(ax, y0 + f(3.0), seg_w - f(6.0), f(24.0), f(12.0), T.ecto);
             for (k, lab) in opts.iter().enumerate() {
+                let label = crate::locale::translate(lab);
                 let col = if k == i { T.on_ecto } else { T.mist };
-                let lw = fonts.bold.measure(lab);
+                let lw = fonts.bold.measure(&label);
                 let cx = x0 + seg_w * k as f32 + seg_w / 2.0 - lw as f32 / 2.0;
                 c.text(
                     &fonts.bold,
                     cx as i32,
                     (y + f(26.0)) as i32,
-                    lab,
+                    &label,
                     col,
                     k != i,
                     None,
@@ -1884,7 +1902,8 @@ fn draw_footer(
     } else {
         pw - f(32.0)
     };
-    let mut lines = wrap(&fonts.help, &view.footer, width as i32);
+    let footer = crate::locale::translate(&view.footer);
+    let mut lines = wrap(&fonts.help, &footer, width as i32);
     if lines.len() > 2 {
         if let Some(last) = lines.get_mut(1) {
             *last = trunc(&fonts.help, last, width as i32);
@@ -2034,57 +2053,57 @@ fn draw_hints(
         match kind {
             HintMode::Search => {
                 x = keycap(c, fonts, x, cy, "A-Z", None, s, &stroke) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Type", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "输入", s) + f(10.0);
                 x = keycap(c, fonts, x, cy, "", Some('u'), s, &stroke);
                 x = keycap(c, fonts, x, cy, "", Some('d'), s, &stroke) + f(6.0);
                 x = label_hint(c, fonts, x, cy, "Move", s) + f(10.0);
                 x = keycap(c, fonts, x, cy, "Enter", None, s, &stroke) + f(6.0);
                 x = label_hint(c, fonts, x, cy, "Select", s) + f(10.0);
                 x = keycap(c, fonts, x, cy, "Bksp", None, s, &stroke) + f(6.0);
-                label_hint(c, fonts, x, cy, "Erase", s);
+                label_hint(c, fonts, x, cy, "擦除", s);
             }
             HintMode::Slider => {
                 x = keycap(c, fonts, x, cy, "", Some('l'), s, &stroke);
                 x = keycap(c, fonts, x, cy, "", Some('r'), s, &stroke) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Adjust", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "调整", s) + f(10.0);
                 x = keycap(c, fonts, x, cy, "Bksp", None, s, &stroke) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Back", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "返回", s) + f(10.0);
                 x = keycap(c, fonts, x, cy, "Tab", None, s, &stroke) + f(6.0);
-                label_hint(c, fonts, x, cy, "Tabs", s);
+                label_hint(c, fonts, x, cy, "标签", s);
             }
             HintMode::List => {
                 x = keycap(c, fonts, x, cy, "", Some('u'), s, &stroke);
                 x = keycap(c, fonts, x, cy, "", Some('d'), s, &stroke) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Move", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "移动", s) + f(10.0);
                 x = keycap(c, fonts, x, cy, "Enter", None, s, &stroke) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Select", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "选择", s) + f(10.0);
                 x = keycap(c, fonts, x, cy, "Bksp", None, s, &stroke) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Back", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "返回", s) + f(10.0);
                 x = keycap(c, fonts, x, cy, "Tab", None, s, &stroke) + f(6.0);
-                label_hint(c, fonts, x, cy, "Tabs", s);
+                label_hint(c, fonts, x, cy, "标签", s);
             }
         }
     } else {
         match kind {
             HintMode::Slider => {
                 x = dpad(c, x, cy, true, s) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Adjust", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "调整", s) + f(10.0);
                 x = padbtn(c, fonts, x, cy, 'B', s) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Back", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "返回", s) + f(10.0);
                 x = pill(c, fonts, x, cy, "LB", s) + f(3.0);
                 x = pill(c, fonts, x, cy, "RB", s) + f(6.0);
-                label_hint(c, fonts, x, cy, "Tabs", s);
+                label_hint(c, fonts, x, cy, "标签", s);
             }
             _ => {
                 x = dpad(c, x, cy, false, s) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Move", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "移动", s) + f(10.0);
                 x = padbtn(c, fonts, x, cy, 'A', s) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Select", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "选择", s) + f(10.0);
                 x = padbtn(c, fonts, x, cy, 'B', s) + f(6.0);
-                x = label_hint(c, fonts, x, cy, "Back", s) + f(10.0);
+                x = label_hint(c, fonts, x, cy, "返回", s) + f(10.0);
                 x = pill(c, fonts, x, cy, "LB", s) + f(3.0);
                 x = pill(c, fonts, x, cy, "RB", s) + f(6.0);
-                label_hint(c, fonts, x, cy, "Tabs", s);
+                label_hint(c, fonts, x, cy, "标签", s);
             }
         }
     }
